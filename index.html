@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Persona Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',sans-serif;max-width:430px;margin:0 auto;min-height:100vh}
+input,textarea,button{font-family:inherit;font-size:14px;outline:none}
+button{cursor:pointer}
+.page{display:none;padding:20px;padding-bottom:50px}
+.page.active{display:block}
+.chat-page{display:none;flex-direction:column;height:calc(100vh - 108px)}
+.chat-page.active{display:flex}
+.btn{width:100%;padding:14px;border:none;border-radius:10px;font-size:15px;font-weight:700;margin-top:10px;display:block}
+.green{background:#238636;color:#fff}
+.blue{background:#1f6feb;color:#fff}
+.orange{background:#f0883e;color:#fff}
+.dim{background:#21262d;color:#8b949e}
+.inp{width:100%;padding:11px 13px;background:#0a0e14;border:1px solid #30363d;border-radius:8px;color:#e6edf3;margin-bottom:10px;display:block}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:14px}
+.sticky{position:sticky;top:0;z-index:99;background:#161b22;border-bottom:1px solid #30363d;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.tabs{display:none;background:#161b22;border-bottom:1px solid #30363d}
+.tabs.show{display:flex}
+.tab{flex:1;padding:11px 0;background:none;border:none;border-bottom:2px solid transparent;color:#8b949e;font-size:13px}
+.tab.on{color:#58a6ff;border-bottom-color:#58a6ff;font-weight:700}
+.smol{font-size:11px;color:#8b949e}
+.label{font-size:13px;color:#8b949e;font-weight:600;margin-bottom:10px}
+textarea{width:100%;padding:12px;background:#0a0e14;border:1px solid #30363d;border-radius:8px;color:#e6edf3;resize:vertical}
+</style>
+</head>
+<body>
+
+<!-- STICKY HEADER -->
+<div class="sticky" id="hdr">
+  <div id="hico" style="font-size:26px">🧠</div>
+  <div style="flex:1">
+    <div id="hname" style="font-weight:700;font-size:15px">Persona Tracker</div>
+    <div id="hsub" class="smol">Upload a person to start</div>
+  </div>
+  <button id="kbtn" onclick="go('api')" style="background:#f0883e22;color:#f0883e;border:1px solid #f0883e55;border-radius:6px;padding:5px 11px;font-size:12px">🔑 Key</button>
+  <button id="xbtn" onclick="resetAll()" style="display:none;background:none;border:none;color:#8b949e;font-size:20px;margin-left:6px">✕</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabs">
+  <button class="tab on" id="ttasks" onclick="go('tasks')">Tasks</button>
+  <button class="tab" id="tchat" onclick="go('chat')">Chat</button>
+</div>
+
+<!-- ERR -->
+<div id="ebar" style="display:none;background:#3d1a1a;padding:10px 16px;font-size:13px;color:#f85149;display:none;justify-content:space-between;align-items:center">
+  <span id="emsg" style="flex:1;word-break:break-word"></span>
+  <button onclick="document.getElementById('ebar').style.display='none'" style="background:none;border:none;color:#f85149;font-size:18px;margin-left:8px">✕</button>
+</div>
+
+<!-- HOME -->
+<div id="pg-home" class="page active">
+  <div style="text-align:center;padding:30px 0 20px">
+    <div style="font-size:54px;margin-bottom:16px">🧠</div>
+    <div style="font-size:21px;font-weight:700;margin-bottom:10px">Persona Task Tracker</div>
+    <div style="color:#8b949e;font-size:14px;line-height:1.7">Upload a .txt of someone's WhatsApp chats or notes. The app becomes them — reacting to your tasks and reminding you in their voice.</div>
+  </div>
+  <div id="nokeycard" class="card" style="border-color:#f0883e55">
+    <div style="color:#f0883e;font-weight:700;margin-bottom:6px">⚠️ Need Gemini API Key</div>
+    <div style="color:#8b949e;font-size:13px;margin-bottom:12px">Get it free at aistudio.google.com</div>
+    <button class="btn orange" onclick="go('api')">Set Up Free API Key →</button>
+  </div>
+  <button class="btn green" onclick="go('upload')">Upload Person's File →</button>
+</div>
+
+<!-- API PAGE -->
+<div id="pg-api" class="page">
+  <button onclick="go('home')" style="background:none;border:none;color:#58a6ff;font-size:14px;margin-bottom:18px;padding:0">← Back</button>
+  <div style="font-size:19px;font-weight:700;margin-bottom:16px">🔑 Gemini API Key</div>
+  <div class="card" style="border-color:#238636;font-size:13px;color:#8b949e;line-height:2">
+    ✅ <strong style="color:#238636">Completely Free</strong><br>
+    1. Open <strong style="color:#58a6ff">aistudio.google.com</strong><br>
+    2. Sign in with Google<br>
+    3. Tap <strong>Get API Key → Create API Key</strong><br>
+    4. Copy it and paste below
+  </div>
+  <input class="inp" id="kinput" type="password" placeholder="AIza..." style="margin-top:14px"/>
+  <button class="btn green" onclick="saveKey()">Save Key →</button>
+</div>
+
+<!-- UPLOAD PAGE -->
+<div id="pg-upload" class="page">
+  <button onclick="go('home')" style="background:none;border:none;color:#58a6ff;font-size:14px;margin-bottom:18px;padding:0">← Back</button>
+  <div style="font-size:19px;font-weight:700;margin-bottom:8px">Upload Person</div>
+  <div style="color:#8b949e;font-size:13px;line-height:1.6;margin-bottom:16px">Export a WhatsApp chat as .txt, or write notes about someone — how they talk, their habits, phrases. Then upload or paste below.</div>
+
+  <div class="card" style="text-align:center">
+    <div style="font-size:32px;margin-bottom:8px">📁</div>
+    <div style="color:#8b949e;font-size:14px;margin-bottom:12px" id="flabel">Pick a .txt file</div>
+    <label style="display:inline-block;background:#1f6feb;color:#fff;border-radius:8px;padding:10px 24px;font-weight:700;font-size:14px;cursor:pointer">
+      Choose File
+      <input type="file" accept=".txt,text/plain" id="finput" style="position:absolute;opacity:0;width:1px;height:1px" onchange="handleFile(this)">
+    </label>
+  </div>
+
+  <div style="color:#8b949e;font-size:13px;text-align:center;margin:12px 0">— or paste text directly —</div>
+  <textarea id="ptxt" rows="7" placeholder="Paste WhatsApp messages, how they talk, their personality..."></textarea>
+  <button class="btn green" id="actbtn" onclick="activatePersona()" style="margin-top:12px">Activate Persona →</button>
+</div>
+
+<!-- TASKS PAGE -->
+<div id="pg-tasks" class="page">
+  <div class="card">
+    <div class="label">ADD TASK</div>
+    <input class="inp" id="ntask" placeholder="What do you need to do?" onkeydown="if(event.key==='Enter')addTask()"/>
+    <input class="inp" id="ndead" type="date"/>
+    <button class="btn green" id="addbtn" onclick="addTask()">+ Add Task</button>
+  </div>
+  <button class="btn blue" id="nagbtn" onclick="nag()" style="display:none;margin-bottom:14px"></button>
+  <div id="tlist"></div>
+  <div id="narea" style="margin-top:10px"></div>
+</div>
+
+<!-- CHAT PAGE -->
+<div id="pg-chat" class="chat-page">
+  <div id="cmsgs" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px"></div>
+  <div style="padding:12px 16px;border-top:1px solid #30363d;background:#161b22;display:flex;gap:8px">
+    <input id="cinput" placeholder="Message..." onkeydown="if(event.key==='Enter')sendChat()"
+      style="flex:1;background:#0a0e14;border:1px solid #30363d;border-radius:20px;padding:10px 16px;color:#e6edf3;font-size:14px"/>
+    <button onclick="sendChat()" style="background:#1f6feb;color:#fff;border:none;border-radius:50%;width:42px;height:42px;font-size:18px;flex-shrink:0">↑</button>
+  </div>
+</div>
+
+<script>
+var S = {persona:null, tasks:[], key:"", chat:[]};
+var ntimer = null;
+var curPg = 'home';
+
+// Load
+try{ var r=localStorage.getItem('ptv5'); if(r) S=JSON.parse(r); }catch(e){}
+
+function save(){ try{localStorage.setItem('ptv5',JSON.stringify(S));}catch(e){} }
+
+function go(pg){
+  // hide all
+  ['home','api','upload','tasks','chat'].forEach(function(p){
+    var el=document.getElementById('pg-'+p);
+    if(!el) return;
+    if(p==='chat'){ el.classList.remove('active'); }
+    else { el.classList.remove('active'); }
+    el.style.display='none';
+  });
+  // show target
+  var el=document.getElementById('pg-'+pg);
+  if(!el) return;
+  if(pg==='chat'){
+    el.style.display='flex';
+    el.classList.add('active');
+    setTimeout(function(){ var c=document.getElementById('cmsgs'); c.scrollTop=c.scrollHeight; },100);
+  } else {
+    el.style.display='block';
+    el.classList.add('active');
+  }
+  curPg=pg;
+  // tab highlight
+  document.getElementById('ttasks').classList.toggle('on', pg==='tasks');
+  document.getElementById('tchat').classList.toggle('on', pg==='chat');
+}
+
+// Init
+if(S.key){ setKeyBadge(true); }
+if(S.persona){
+  applyPersonaUI(S.persona);
+  renderTasks();
+  renderChat();
+  go('tasks');
+} else {
+  if(!S.key) document.getElementById('nokeycard').style.display='block';
+  else document.getElementById('nokeycard').style.display='none';
+  go('home');
+}
+if(typeof Notification!=='undefined' && Notification.permission==='granted') startTimer();
+
+function setKeyBadge(has){
+  var b=document.getElementById('kbtn');
+  if(has){ b.style.background='#23863622'; b.style.color='#238636'; b.style.border='1px solid #23863655'; b.textContent='🔑 ✓'; }
+  else { b.style.background='#f0883e22'; b.style.color='#f0883e'; b.style.border='1px solid #f0883e55'; b.textContent='🔑 Key'; }
+}
+
+function saveKey(){
+  var k=document.getElementById('kinput').value.trim();
+  if(!k){ showErr('Paste your API key first'); return; }
+  S.key=k; save(); setKeyBadge(true);
+  document.getElementById('nokeycard').style.display='none';
+  go('home');
+}
+
+function handleFile(inp){
+  var f=inp.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(e){
+    document.getElementById('ptxt').value=e.target.result;
+    document.getElementById('flabel').textContent='✅ '+f.name;
+  };
+  rd.readAsText(f);
+}
+
+async function callAI(msgs, sys){
+  if(!S.key){ go('api'); throw new Error('No API key set'); }
+  var body={
+    system_instruction:{parts:[{text:sys}]},
+    contents: msgs.map(function(m){ return {role:m.role==='assistant'?'model':'user', parts:[{text:m.content}]}; }),
+    generationConfig:{maxOutputTokens:600,temperature:0.9}
+  };
+  var res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+S.key,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var d=await res.json();
+  if(d.error) throw new Error(d.error.message);
+  return d.candidates[0].content.parts[0].text||'';
+}
+
+function sys(){ return S.persona?'You are '+S.persona.name+'. '+S.persona.bio+'. Talk exactly like this person on WhatsApp. Stay in character always.':''; }
+
+async function activatePersona(){
+  var txt=document.getElementById('ptxt').value.trim();
+  if(!txt){ showErr('Add some text first'); return; }
+  if(!S.key){ go('api'); return; }
+  var btn=document.getElementById('actbtn');
+  btn.textContent='Reading...'; btn.disabled=true;
+  try{
+    var r=await callAI([{role:'user',content:'Extract: name, bio (personality/speech/habits max 150 words), 3 phrases. Return ONLY JSON: {"name":"","bio":"","phrases":["","",""]}\n\n'+txt}],
+      'Extract personality. Return ONLY valid JSON, no markdown, nothing else.');
+    var p=JSON.parse(r.replace(/```json|```/g,'').trim());
+    S.persona=p;
+    var greet=await callAI([{role:'user',content:'Introduce yourself briefly and say you will help track my tasks. WhatsApp message style.'}], sys());
+    S.chat=[{role:'assistant',content:greet,name:p.name}];
+    save();
+    applyPersonaUI(p);
+    renderChat();
+    renderTasks();
+    go('tasks');
+  }catch(e){ showErr('Error: '+e.message); }
+  btn.textContent='Activate Persona →'; btn.disabled=false;
+}
+
+function applyPersonaUI(p){
+  var av='https://api.dicebear.com/7.x/thumbs/svg?seed='+encodeURIComponent(p.name)+'&backgroundColor=1a1a2e';
+  document.getElementById('hico').innerHTML='<img src="'+av+'" style="width:38px;height:38px;border-radius:50%"/>';
+  document.getElementById('hname').textContent=p.name;
+  document.getElementById('tabs').classList.add('show');
+  document.getElementById('xbtn').style.display='inline';
+  document.getElementById('nagbtn').textContent='💬 Ask '+p.name.split(' ')[0]+' to nag me';
+  updateSub();
+}
+
+function updateSub(){
+  var pend=S.tasks.filter(function(t){return !t.done;}).length;
+  document.getElementById('hsub').textContent=S.persona?pend+' pending':'Upload a person to start';
+  document.getElementById('ttasks').textContent='Tasks'+(pend>0?' ('+pend+')':'');
+  if(S.persona) document.getElementById('tchat').textContent='Chat with '+S.persona.name.split(' ')[0];
+}
+
+function addTask(){
+  var title=document.getElementById('ntask').value.trim();
+  if(!title) return;
+  var dead=document.getElementById('ndead').value;
+  var t={id:Date.now(),title:title,deadline:dead,done:false};
+  S.tasks.push(t); document.getElementById('ntask').value=''; document.getElementById('ndead').value='';
+  save(); renderTasks(); updateSub();
+  if(S.persona&&S.key){
+    var btn=document.getElementById('addbtn'); btn.textContent='Reacting...'; btn.disabled=true;
+    callAI([{role:'user',content:'I added task: "'+title+'"'+(dead?' due '+dead:'')+'. React in your personality, max 2 sentences.'}], sys())
+      .then(function(msg){ addMsg('assistant',msg); }).catch(function(e){ showErr(e.message); })
+      .finally(function(){ btn.textContent='+ Add Task'; btn.disabled=false; });
+  }
+}
+
+function markDone(id){
+  var task=S.tasks.find(function(t){return t.id===id;});
+  S.tasks=S.tasks.map(function(t){return t.id===id?Object.assign({},t,{done:true}):t;});
+  save(); renderTasks(); updateSub();
+  if(S.persona&&task&&S.key){
+    callAI([{role:'user',content:'I completed: "'+task.title+'". React proudly, 2 sentences.'}], sys())
+      .then(function(msg){ addMsg('assistant',msg); }).catch(function(e){ showErr(e.message); });
+  }
+}
+
+function renderTasks(){
+  var list=document.getElementById('tlist');
+  var pend=S.tasks.filter(function(t){return !t.done;}).length;
+  document.getElementById('nagbtn').style.display=S.persona&&pend>0?'block':'none';
+  if(!S.tasks.length){
+    list.innerHTML='<div style="color:#8b949e;text-align:center;padding:40px;font-size:14px">No tasks yet. Add one above!</div>';
+  } else {
+    list.innerHTML=S.tasks.map(function(t){
+      return '<div style="background:#161b22;border:1px solid '+(t.done?'#238636':'#30363d')+';border-radius:10px;padding:14px;margin-bottom:10px;opacity:'+(t.done?0.5:1)+'">'
+        +'<div style="display:flex;justify-content:space-between;align-items:flex-start">'
+        +'<div style="flex:1"><div style="font-weight:600;font-size:14px;text-decoration:'+(t.done?'line-through':'none')+';color:'+(t.done?'#8b949e':'#e6edf3')+'">'+t.title+'</div>'
+        +(t.deadline?'<div style="font-size:12px;color:#8b949e;margin-top:4px">📅 '+t.deadline+'</div>':'')
+        +'</div>'
+        +(!t.done?'<button onclick="markDone('+t.id+')" style="background:#238636;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;margin-left:10px;white-space:nowrap">✓ Done</button>'
+        :'<div style="color:#238636;font-size:20px;margin-left:10px">✓</div>')
+        +'</div></div>';
+    }).join('');
+  }
+  renderNotif();
+}
+
+async function nag(){
+  var undone=S.tasks.filter(function(t){return !t.done;}); if(!undone.length) return;
+  var btn=document.getElementById('nagbtn'); btn.textContent='Thinking...'; btn.disabled=true;
+  var list=undone.map(function(t){return '- '+t.title+(t.deadline?' (due '+t.deadline+')':'');}).join('\n');
+  try{
+    var msg=await callAI([{role:'user',content:'My pending:\n'+list+'\nNag me in your personality, be real and pushy.'}], sys());
+    addMsg('assistant',msg); go('chat');
+  }catch(e){ showErr(e.message); }
+  btn.textContent='💬 Ask '+S.persona.name.split(' ')[0]+' to nag me'; btn.disabled=false;
+}
+
+function addMsg(role,content){
+  S.chat.push({role:role,content:content,name:S.persona?S.persona.name:''});
+  save(); renderChat();
+}
+
+function renderChat(){
+  var box=document.getElementById('cmsgs');
+  var av=S.persona?'https://api.dicebear.com/7.x/thumbs/svg?seed='+encodeURIComponent(S.persona.name)+'&backgroundColor=1a1a2e':'';
+  box.innerHTML=S.chat.map(function(m){
+    if(m.role==='user') return '<div style="display:flex;justify-content:flex-end"><div style="background:#1f6feb;padding:10px 14px;border-radius:18px 18px 4px 18px;max-width:78%;font-size:14px;line-height:1.5">'+m.content+'</div></div>';
+    return '<div style="display:flex;align-items:flex-end;gap:8px"><img src="'+av+'" style="width:30px;height:30px;border-radius:50%;flex-shrink:0"/><div style="background:#21262d;padding:10px 14px;border-radius:18px 18px 18px 4px;max-width:78%;font-size:14px;line-height:1.5"><div style="font-size:11px;color:#8b949e;margin-bottom:4px">'+(m.name||'')+'</div>'+m.content+'</div></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+
+async function sendChat(){
+  var inp=document.getElementById('cinput');
+  var msg=inp.value.trim(); if(!msg||!S.persona||!S.key) return;
+  inp.value=''; addMsg('user',msg);
+  var ctx=S.tasks.length?'Tasks: '+S.tasks.map(function(t){return '"'+t.title+'"('+(t.done?'done':'pending')+')';}).join(', '):'No tasks.';
+  var hist=S.chat.slice(-8);
+  try{
+    var reply=await callAI(hist.slice(0,-1).concat([{role:'user',content:msg+'\n['+ctx+']'}]), sys());
+    addMsg('assistant',reply);
+  }catch(e){ showErr(e.message); }
+}
+
+function renderNotif(){
+  var area=document.getElementById('narea');
+  if(typeof Notification==='undefined'){ area.innerHTML=''; return; }
+  if(Notification.permission==='granted'){
+    area.innerHTML='<div style="color:#238636;font-size:12px;text-align:center;padding:8px">✅ Notifications on — pings every 30 mins</div>';
+  } else {
+    var name=S.persona?S.persona.name.split(' ')[0]:'them';
+    area.innerHTML='<button class="btn dim" onclick="enableNotif()" style="font-size:13px">🔔 Enable notifications so '+name+' reminds you</button>';
+  }
+}
+
+async function enableNotif(){
+  var p=await Notification.requestPermission();
+  if(p==='granted'){ new Notification('On! 🎉',{body:(S.persona?S.persona.name:'Persona')+' will remind you every 30 mins.'}); startTimer(); }
+  renderNotif();
+}
+
+function startTimer(){
+  if(ntimer) clearInterval(ntimer);
+  ntimer=setInterval(async function(){
+    if(!S.persona||!S.key) return;
+    var u=S.tasks.filter(function(t){return !t.done;}); if(!u.length) return;
+    var pick=u[Math.floor(Math.random()*u.length)];
+    try{ var msg=await callAI([{role:'user',content:'Remind me about: "'+pick.title+'". 2 sentences, WhatsApp style.'}], sys());
+      new Notification(S.persona.name+' 💬',{body:msg,vibrate:[200,100,200]}); }catch(e){}
+  },30*60*1000);
+}
+
+function resetAll(){
+  if(!confirm('Reset everything?')) return;
+  S={persona:null,tasks:[],key:S.key,chat:[]}; save();
+  document.getElementById('hico').innerHTML='<span style="font-size:26px">🧠</span>';
+  document.getElementById('hname').textContent='Persona Tracker';
+  document.getElementById('hsub').textContent='Upload a person to start';
+  document.getElementById('tabs').classList.remove('show');
+  document.getElementById('xbtn').style.display='none';
+  go('home');
+}
+
+function showErr(msg){ var b=document.getElementById('ebar'); document.getElementById('emsg').textContent=msg; b.style.display='flex'; }
+</script>
+</body>
+</html>
